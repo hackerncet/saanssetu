@@ -23,7 +23,8 @@ function staticResponse(request, env, pathname) {
         "referrer-policy":"strict-origin-when-cross-origin",
         "x-frame-options":"DENY",
         "permissions-policy":"geolocation=(), microphone=(), camera=(), payment=()",
-        "cross-origin-resource-policy":"same-origin"
+        "cross-origin-resource-policy":"same-origin",
+        "content-security-policy":"default-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com; img-src 'self' data:; upgrade-insecure-requests"
       }
     });
   }
