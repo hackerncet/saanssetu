@@ -226,7 +226,7 @@ export function validatedCity(result) {
   }
 
   const clean = (value) => typeof value === "string"
-    ? value.replace(/[<>\u0000-\u001f]/g, "").slice(0, 80).trim()
+    ? [...value].filter((char) => char.codePointAt(0) >= 32 && char !== "<" && char !== ">").join("").slice(0, 80).trim()
     : "";
   return {
     name: clean(result.name),
