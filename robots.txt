@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://saanssetu.pages.dev/sitemap.xml
