@@ -258,8 +258,7 @@ function installNavigation() {
 }
 
 function initialize() {
-  for (const city of locations) registerCity(city);
-  // registerCity only adds new locations. Populate preset city options here.
+  // Populate built-in cities before adding results from a geocoding search.
   for (let i = 0; i < locations.length; i++) {
     const city = locations[i];
     const option = document.createElement("option");
