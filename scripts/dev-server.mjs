@@ -34,7 +34,7 @@ const server = createServer(async (request, response) => {
     const headers = new Headers();
     for (const [name, value] of Object.entries(request.headers)) {
       if (Array.isArray(value)) headers.set(name, value.join(", "));
-      else if (value != null) headers.set(name, value);
+      else if (value !== undefined && value !== null) headers.set(name, value);
     }
 
     const path = typeof request.url === "string" && request.url.startsWith("/")
