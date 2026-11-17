@@ -4,6 +4,9 @@ const manifest = [
   ["styles.css", "text/css; charset=utf-8"],
   ["core.mjs", "text/javascript; charset=utf-8"],
   ["app.mjs", "text/javascript; charset=utf-8"],
+  ["src/services/api.mjs", "text/javascript; charset=utf-8"],
+  ["src/services/assistant.mjs", "text/javascript; charset=utf-8"],
+  ["src/ui/chart.mjs", "text/javascript; charset=utf-8"],
   ["robots.txt", "text/plain; charset=utf-8"],
   ["sitemap.xml", "application/xml; charset=utf-8"]
 ];
