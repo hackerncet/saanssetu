@@ -99,3 +99,18 @@ The codebase is now organized into a domain core, small forecast/geocoding servi
 - [Contributor guidance](CONTRIBUTING.md)
 
 **Important:** These engineering metrics are independent of the Hack2skill evaluator. The recorded Hack2skill score is still **96.24/100** from the earlier submission and has **not been reevaluated** after this release. Passing automated checks does not imply a 100% security, accessibility, scientific, or code-quality certification.
+
+## NVIDIA Nemotron provider (server-side)
+
+SaansSetu now supports **NVIDIA Nemotron via NVIDIA Build / NIM Chat Completions**. NVIDIA is preferred when a private `NVIDIA_API_KEY` is configured, and the existing Cloudflare Workers AI model remains a fallback. The app identifies the **actual provider** in the chat UI and keeps the deterministic safety fallback when both inference services fail.
+
+**Secure local setup**
+
+1. Copy `.env.example` to the ignored `.env` file (`Copy-Item .env.example .env` in Windows PowerShell).
+2. Generate a key at [NVIDIA Build](https://build.nvidia.com/settings/api-keys) and place it in your local `.env` as `NVIDIA_API_KEY=...`.
+3. Run `npm install` then `npm run dev` (Node 22+) and open `http://localhost:8788`.
+
+**Production:** Configure `NVIDIA_API_KEY` as a **Cloudflare Pages Production secret**, not a GitHub repository file. Optionally set `NVIDIA_MODEL=nvidia/nemotron-3-super-120b-a12b` and `AI_PROVIDER=auto`. Redeploy if needed after saving the secret. See [NVIDIA setup and security](docs/NVIDIA_SETUP.md).
+
+The model is not claimed to be live with NVIDIA until a real key has been configured and a successful model response is observed. Free endpoint access and quotas depend on the NVIDIA account. Never commit or share your API key.
+
