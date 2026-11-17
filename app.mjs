@@ -1,7 +1,8 @@
-import {CITIES,category,comparison,guidance,safeAQI,validForecast} from './core.mjs';
+import {CITIES,category,comparison,guidance,safeAQI,validForecast,validatedCity} from './core.mjs';
 const $=id=>document.getElementById(id);
 const state={city:CITIES[0],forecast:null,profile:{children:false,elderly:false,sensitive:false},commute:"public"};
 const AI_API_URL="/api/chat";
+const cityRegistry=[...CITIES];
 let forecastController=null;
 let forecastSequence=0;
 function message(text,own=false){const el=document.createElement("div");el.className="bubble"+(own?" mine":"");el.textContent=text;$("chat-log").append(el);$("chat-log").scrollTop=$("chat-log").scrollHeight;return el;}
@@ -72,9 +73,37 @@ async function chatSubmit(e){e.preventDefault();const input=$("question"),q=inpu
  const body=await res.json();if(typeof body.answer!=="string"||!body.answer.trim())throw Error("Empty answer");
  loading.textContent=body.answer.slice(0,4000);setText("ai-mode","Generative AI");setText("chat-note","AI responses can be inaccurate. Check public-health guidance before acting.");
  }catch{loading.textContent=fallback(q);setText("ai-mode","Guidance mode");setText("chat-note","AI endpoint unavailable. Showing explicitly labelled rule-based safety guidance.");}finally{$("ask-button").disabled=false;input.focus();}}
+async function findCity(e){
+ e.preventDefault();
+ const q=$("city-query").value.trim();
+ const button=$("city-search-button"),status=$("city-search-status");
+ if(q.length<3){status.textContent="Enter at least three characters to find a city.";return;}
+ button.disabled=true;status.textContent="Searching cities...";
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),8000);
+ try{
+  const url=new URL("https://geocoding-api.open-meteo.com/v1/search");
+  url.searchParams.set("name",q);url.searchParams.set("count","5");url.searchParams.set("language","en");url.searchParams.set("format","json");
+  const response=await fetch(url,{signal:controller.signal,headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("Geocoding unavailable");
+  const data=await response.json();
+  const city=Array.isArray(data.results)?data.results.map(validatedCity).find(Boolean):null;
+  if(!city){status.textContent="No matching city found. Try a nearby larger city.";return;}
+  let at=cityRegistry.findIndex(x=>x.name===city.name&&x.country===city.country&&Math.abs(x.lat-city.lat)<0.1);
+  if(at<0){
+   at=cityRegistry.push(city)-1;
+   const option=document.createElement("option");option.value=String(at);
+   option.textContent=city.name+", "+city.country;$("city").append(option);
+  }
+  $("city").value=String(at);state.city=cityRegistry[at];status.textContent="Showing air-quality forecast for "+city.name+", "+city.country;
+  refresh();
+ }catch{status.textContent="Could not search cities. Check the connection and try again.";}
+ finally{clearTimeout(timeout);button.disabled=false;}
+}
 function init(){
- for(const city of CITIES){const option=document.createElement("option");option.value=city.name;option.textContent=city.name+", "+city.country;$("city").append(option);}
- $("city").addEventListener("change",e=>{state.city=CITIES.find(x=>x.name===e.target.value)||CITIES[0];refresh();});
+ for(const city of cityRegistry){const option=document.createElement("option");option.value=String(cityRegistry.indexOf(city));option.textContent=city.name+", "+city.country;$("city").append(option);}
+ $("city").addEventListener("change",e=>{state.city=cityRegistry[Number(e.target.value)]||CITIES[0];refresh();});
+ $("city-search-form").addEventListener("submit",findCity);
  $("refresh").addEventListener("click",refresh);$("distance").addEventListener("input",impact);$("passengers").addEventListener("change",impact);
  $("commute").addEventListener("change",e=>{state.commute=e.target.value;plan();});
  $("profiles").addEventListener("click",e=>{const btn=e.target.closest("button[data-profile]");if(!btn)return;const key=btn.dataset.profile;state.profile[key]=!state.profile[key];btn.setAttribute("aria-pressed",String(state.profile[key]));plan();});
