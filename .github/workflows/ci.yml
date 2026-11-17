@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 2 * * 1'
 permissions:
   contents: read
 jobs:
@@ -23,3 +26,11 @@ jobs:
       - name: Check no obvious tokens committed
         run: |
           ! grep -rE 'sk-[A-Za-z0-9]{30,}|AIza[A-Za-z0-9_-]{35}' --include='*.mjs' --include='*.html' . || exit 1
+
+      - name: Weekly production homepage and module smoke tests
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          curl --retry 2 --retry-delay 2 -fsSL --max-time 25 https://saanssetu.pages.dev/ | grep -q 'SaansSetu'
+          curl --retry 2 --retry-delay 2 -fsSL --max-time 25 https://saanssetu.pages.dev/core.mjs | grep -q 'export'
+          curl --retry 2 --retry-delay 2 -fsSL --max-time 25 https://saanssetu.pages.dev/robots.txt | grep -q 'User-agent'
