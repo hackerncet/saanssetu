@@ -41,7 +41,7 @@ test("reject forged cross-site browser fetches",async()=>{
 });
 test("successful model request passes bounded data and returns sanitized response envelope",async()=>{
  const mock={AI:{async run(model,params){
-  assert.match(model,/llama-3\.1/);
+  assert.match(model,/gemma-4/);
   assert.equal(params.messages.length,2);
   assert.equal(params.max_tokens,310);
   return {response:"Consider indoor activities and check official local alerts."};
