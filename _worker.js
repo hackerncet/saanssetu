@@ -21,7 +21,9 @@ function staticResponse(request, env, pathname) {
         "cache-control":path === "/index.html" ? "public, max-age=120" : "public, max-age=3600",
         "x-content-type-options":"nosniff",
         "referrer-policy":"strict-origin-when-cross-origin",
-        "x-frame-options":"DENY"
+        "x-frame-options":"DENY",
+        "permissions-policy":"geolocation=(), microphone=(), camera=(), payment=()",
+        "cross-origin-resource-policy":"same-origin"
       }
     });
   }
@@ -31,15 +33,45 @@ function staticResponse(request, env, pathname) {
 }
 
 const counts=new Map();
-function allowed(ip){const now=Date.now(),key=String(ip).slice(0,80),v=counts.get(key);if(!v||now-v.at>60000){counts.set(key,{at:now,n:1});return true;}if(v.n>=12)return false;v.n++;return true;}
+function allowed(ip){
+ const now=Date.now(),key=String(ip).slice(0,80),v=counts.get(key);
+ // Per-isolate limiter: bounded memory, not a replacement for distributed WAF rate limiting.
+ if(counts.size>=4096){
+   for(const [k,item] of counts)if(now-item.at>60000)counts.delete(k);
+   if(counts.size>=4096)counts.delete(counts.keys().next().value);
+ }
+ if(!v||now-v.at>60000){counts.set(key,{at:now,n:1});return true;}
+ if(v.n>=12)return false;v.n++;return true;
+}
+async function readSmallBody(request,maxBytes=3500){
+ if(!request.body)return "";
+ const reader=request.body.getReader(),decoder=new TextDecoder();
+ let size=0,result="";
+ try{
+  while(true){
+   const {done,value}=await reader.read();if(done)break;
+   size+=value.byteLength;
+   if(size>maxBytes){await reader.cancel();return null;}
+   result+=decoder.decode(value,{stream:true});
+  }
+  return result+decoder.decode();
+ }finally{reader.releaseLock();}
+}
+
 export default {async fetch(request,env){
  const url=new URL(request.url);
  if(url.pathname!=="/api/chat")return staticResponse(request,env,url.pathname);
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
  const origin=request.headers.get("Origin");if(origin&&origin!==url.origin)return json({error:"Origin not permitted"},403);
+ if(request.headers.get("Sec-Fetch-Site")==="cross-site")return json({error:"Cross-site request rejected"},403);
+ if(!/^application\/json(?:;|$)/i.test(request.headers.get("content-type")||""))return json({error:"Content-Type must be application/json"},415);
  if(Number(request.headers.get("Content-Length")||0)>3500)return json({error:"Payload too large"},413);
  if(!allowed(request.headers.get("CF-Connecting-IP")||"unknown"))return json({error:"Rate limit exceeded"},429);
- let body;try{const raw=await request.text();if(raw.length>3500)return json({error:"Payload too large"},413);body=JSON.parse(raw);}catch{return json({error:"Invalid JSON"},400);}
+ let body;try{
+   const raw=await readSmallBody(request);
+   if(raw===null)return json({error:"Payload too large"},413);
+   body=JSON.parse(raw);
+ }catch{return json({error:"Invalid JSON"},400);}
  if(!body||typeof body.question!=="string"||body.question.trim().length<2||body.question.length>500)return json({error:"Question length must be 2-500 characters"},400);
  if(!env.AI)return json({error:"Generative service not configured"},503);
  const city=typeof body.city==="string"?body.city.slice(0,50).replace(/[^a-zA-Z\s-]/g,""):"selected city";
