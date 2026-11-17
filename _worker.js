@@ -240,7 +240,7 @@ function nvidiaModel(env) {
  */
 async function nvidiaCompletion(env, messages) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeout = setTimeout(controller.abort.bind(controller), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(NVIDIA_ENDPOINT, {
       method: "POST",
