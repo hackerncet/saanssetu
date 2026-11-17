@@ -43,8 +43,8 @@ test("successful model request passes bounded data and returns sanitized respons
  const mock={AI:{async run(model,params){
   assert.match(model,/gemma-4/);
   assert.equal(params.messages.length,2);
-  assert.equal(params.max_tokens,310);
-  return {response:"Consider indoor activities and check official local alerts."};
+  assert.equal(params.max_tokens,450);assert.equal(params.chat_template_kwargs.enable_thinking,false);
+  return {choices:[{message:{content:"Consider indoor activities and check official local alerts."}}]};
  }}};
  const r=await worker.fetch(req({question:"How should we plan around smog?",city:"Delhi",aqi:168,profiles:{children:true}}),mock);
  assert.equal(r.status,200);
