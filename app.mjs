@@ -8,7 +8,7 @@
  */
 import { CITIES, category, comparison, guidance } from "./core.mjs";
 import { fetchCityForecast, searchCities } from "./src/services/api.mjs";
-import { askAssistant, fallbackAnswer } from "./src/services/assistant.mjs";
+import { askAssistantDetails, fallbackAnswer } from "./src/services/assistant.mjs";
 import { drawTrend } from "./src/ui/chart.mjs";
 
 const get = (id) => document.getElementById(id);
@@ -160,7 +160,7 @@ async function sendQuestion(event) {
   get("chat-log").setAttribute("aria-busy", "true");
 
   try {
-    const result = await askAssistant(
+    const result = await askAssistantDetails(
       question,
       {
         city: state.city.name,
@@ -169,8 +169,10 @@ async function sendQuestion(event) {
       },
       { signal: controller.signal },
     );
-    reply.textContent = result;
-    text("ai-mode", "Generative AI");
+    reply.textContent = result.answer;
+    text("ai-mode", result.source === "NVIDIA NIM"
+      ? "NVIDIA Nemotron"
+      : result.source === "Cloudflare Workers AI" ? "Cloudflare AI" : "Generative AI");
     text("chat-note", "AI responses may be incorrect. Cross-check official public-health guidance.");
   } catch {
     reply.textContent = fallbackAnswer(question, state.forecast?.aqi ?? null, {
