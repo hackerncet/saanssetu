@@ -1,0 +1,69 @@
+# SaansSetu — Breathe better, together
+
+**SaansSetu** is an original, accessible web application designed and implemented for families navigating urban air pollution and winter smog.
+
+**Project repository:** https://github.com/hackerncet/saanssetu  
+**Planned Cloudflare Pages URL:** https://saanssetu.pages.dev  
+**Project lead and developer:** Paladugu Ganesh Naidu ([GitHub](https://github.com/paladuguganeshnaidu))
+
+## What it does
+
+- Displays **forecast-modelled** US AQI, PM2.5 and PM10 for a selected city, using Open-Meteo Air Quality data.
+- Shows an AQI context panel and a 24-hour air-quality trend visualization with accessible descriptive text.
+- Provides daily routine suggestions adapted to AQI and family needs (children, older adults, respiratory sensitivities).
+- Suggests indoor-air actions with realistic safety notes, not exaggerated health claims.
+- Compares an illustrative private-car trip with bus/walking choices using transparent emission factors and **estimated** CO₂ savings, not medical benefits.
+- Offers an AI assistant endpoint powered by Cloudflare Workers AI, with an explicitly labelled offline guidance mode when AI service is unavailable.
+- Uses a depth-rich animated interface, accessibility-first semantic controls, keyboard interaction and reduced-motion support.
+
+## Quality, reliability, and scope
+
+SaansSetu intentionally distinguishes **model-based forecasts** from ground-sensor readings. Open-Meteo values may differ from official city monitors. The app does not diagnose disease or promise that a particular trip eliminates inhaled pollution risk.
+
+**Emission illustration (not measured values):** private car 0.19 kg CO₂/km, bus passenger 0.07 kg CO₂/km, walk/cycle 0 kg tailpipe CO₂/km. Assumptions are visible in the UI. These are illustrative comparisons, not universal life-cycle inventory values.
+
+**Privacy:** no accounts, geolocation permission or trackers are required. Users select a city; city search requests go to Open-Meteo and conversational prompts are sent to the deployed Workers AI endpoint only when they send them. No personal medical history is required.
+
+**Security:** AI keys are never placed in the frontend. The AI Worker performs method/origin checks, request-size limits, basic per-instance rate limiting, and bounds inputs. Production-grade distributed abuse mitigation should also use Cloudflare WAF/Turnstile where appropriate.
+
+## Run locally
+
+No npm dependencies needed to run the UI:
+
+```sh
+python -m http.server 8080
+# Browse to http://localhost:8080
+```
+
+Run dependency-free unit tests (Node.js >= 20):
+
+```sh
+npm test
+```
+
+## Architecture
+
+- `index.html`: accessible SPA structure, metadata and structured data.
+- `styles.css`: depth-rich responsive visual design, reduced-motion support.
+- `core.mjs`: pure AQI, emissions, and planning logic.
+- `app.mjs`: UI bindings, fetch/error states, data visualizations, conversation.
+- `worker.mjs`: optional server-side Cloudflare Workers AI API, CORS and safety limits.
+- `tests/core.test.mjs`: offline reproducible unit tests.
+
+Deploy the frontend through Cloudflare Pages. Deploy `worker.mjs` with an `AI` binding for generative recommendations, then set `AI_API_URL` in `app.mjs` to the Worker address.
+
+## Data provenance and attribution
+
+Air-quality forecast: [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api), powered by CAMS ENSEMBLE and other model inputs. Geocoding: [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api). AQI category semantics: [US EPA](https://www.airnow.gov/aqi/aqi-basics/). Credit is provided in the product interface.
+
+## Development provenance
+
+The developer reviewed the public concept and structure of [Vasi1951/urban-air-quality-assistant](https://github.com/Vasi1951/urban-air-quality-assistant) for comparison. **This repository contains a newly authored implementation, not a copied/rebranded clone of that project's source.** The reference repo declares Apache-2.0 in its package metadata; no ownership or authorship of its code is claimed here.
+
+## Testing and limitations
+
+Run `npm test` to verify pure calculation and recommendation logic. Browser integration, axe accessibility scans, real-device UI testing, load testing, operational limits and independent security review are separate release checks. A passing test suite does not establish 100% accuracy or security.
+
+## Maintainer
+
+**Paladugu Ganesh Naidu** — AI/Full-Stack Engineer. Contributions welcome through the repository issues and pull requests.
