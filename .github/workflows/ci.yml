@@ -1,0 +1,25 @@
+name: SaansSetu CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run check
+      - run: npm test
+      - name: Check required production tags
+        run: |
+          grep -q 'google-site-verification' index.html
+          grep -q 'Paladugu Ganesh Naidu' index.html
+          grep -q 'prefers-reduced-motion' styles.css
+      - name: Check no obvious tokens committed
+        run: |
+          ! grep -rE 'sk-[A-Za-z0-9]{30,}|AIza[A-Za-z0-9_-]{35}' --include='*.mjs' --include='*.html' . || exit 1
