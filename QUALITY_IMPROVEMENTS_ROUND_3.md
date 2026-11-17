@@ -29,7 +29,7 @@ Hack2skill's latest user-reported Challenge 6 scores:
 
 ## Verification
 
-Green GitHub CI run: https://github.com/hackerncet/saanssetu/actions/runs/44134485133
+Green GitHub CI run: https://github.com/hackerncet/saanssetu/actions/runs/44135144173
 
 - 63 automated tests passed, 0 failed.
 - Measured Node-tested **application-only** coverage: **99.28% lines**, **92.00% branches**, **100.00% functions**.
@@ -38,7 +38,7 @@ Green GitHub CI run: https://github.com/hackerncet/saanssetu/actions/runs/441344
 - NVIDIA integration tested with mocked HTTP responses for success, invalid provider metadata, unauthorized keys, oversized responses, network errors, configured model allowlisting, missing keys and Cloudflare fallback.
 - Browser provider disclosure is checked through the app's response handling; a live NVIDIA request is **not** verified without a real user's key.
 
-## Security and deployment limitations
+Cloudflare production release: https://ad3d5732.saanssetu.pages.dev (canonical https://saanssetu.pages.dev).\n\n## Security and deployment limitations
 
 - **A real NVIDIA Build API key has not been configured yet.** Cloudflare Workers AI remains the operational provider unless a private production `NVIDIA_API_KEY` secret is added.
 - Cloudflare Pages deployment secrets are separate from repository `.env` files.
