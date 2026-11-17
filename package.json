@@ -9,7 +9,7 @@
     "check": "node --check core.mjs && node --check app.mjs && node --check _worker.js && npm run build && node --check dist/_worker.js",
     "build": "node scripts/build-pages.mjs",
     "lint": "eslint .",
-    "test:coverage": "npm run build && node --experimental-test-coverage --test tests/*.test.mjs"
+    "test:coverage": "npm run build && node --experimental-test-coverage --test-coverage-exclude='tests/**' --test tests/*.test.mjs"
   },
   "engines": {
     "node": ">=20"
