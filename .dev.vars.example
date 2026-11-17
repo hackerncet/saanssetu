@@ -1,0 +1,5 @@
+# Optional Cloudflare local development bindings (never commit .dev.vars).
+# Enter the actual API key ONLY in your local .dev.vars or Cloudflare Pages secret.
+NVIDIA_API_KEY=
+NVIDIA_MODEL=nvidia/nemotron-3-super-120b-a12b
+AI_PROVIDER=auto
