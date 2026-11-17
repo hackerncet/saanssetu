@@ -3,7 +3,7 @@
 **SaansSetu** is an original, accessible web application designed and implemented for families navigating urban air pollution and winter smog.
 
 **Project repository:** https://github.com/hackerncet/saanssetu  
-**Planned Cloudflare Pages URL:** https://saanssetu.pages.dev  
+**Production Cloudflare Pages URL:** https://saanssetu.pages.dev  
 **Project lead and developer:** Paladugu Ganesh Naidu ([GitHub](https://github.com/paladuguganeshnaidu))
 
 ## What it does
@@ -47,10 +47,10 @@ npm test
 - `styles.css`: depth-rich responsive visual design, reduced-motion support.
 - `core.mjs`: pure AQI, emissions, and planning logic.
 - `app.mjs`: UI bindings, fetch/error states, data visualizations, conversation.
-- `worker.mjs`: optional server-side Cloudflare Workers AI API, CORS and safety limits.
+- `_worker.js`: server-side Cloudflare Workers AI API, CORS and safety limits.
 - `tests/core.test.mjs`: offline reproducible unit tests.
 
-Deploy the frontend through Cloudflare Pages. Deploy `worker.mjs` with an `AI` binding for generative recommendations, then set `AI_API_URL` in `app.mjs` to the Worker address.
+The Cloudflare Pages production deployment serves the frontend and `_worker.js` on the same origin. Configure the Pages Workers AI binding named `AI` to activate generative replies. The browser sends requests to `/api/chat` and gracefully falls back when inference is unavailable. Cloudflare's GitHub integration returned an installation error, so the first release was deployed through direct upload; subsequent repository pushes do not auto-deploy until integration is repaired.
 
 ## Data provenance and attribution
 
@@ -67,3 +67,9 @@ Run `npm test` to verify pure calculation and recommendation logic. Browser inte
 ## Maintainer
 
 **Paladugu Ganesh Naidu** — AI/Full-Stack Engineer. Contributions welcome through the repository issues and pull requests.
+
+## Search indexing and release
+
+The HTML includes your provided Google Search Console ownership verification meta tag, canonical and Open Graph metadata, author/creator fields, and schema.org JSON-LD. `robots.txt` and `sitemap.xml` provide crawl hints. Google indexing is not automatic; verify ownership and submit the sitemap in Google Search Console after deployment.
+
+The motion-graphics showcase was created as promotional feature visualization, **not** a recorded functional browser walkthrough. The application should be independently browser-tested before a competition submission.
