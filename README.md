@@ -50,7 +50,7 @@ npm test
 - `_worker.js`: server-side Cloudflare Workers AI API, CORS and safety limits.
 - `tests/core.test.mjs`: offline reproducible unit tests.
 
-The Cloudflare Pages production deployment serves the frontend and `_worker.js` on the same origin. Configure the Pages Workers AI binding named `AI` to activate generative replies. The browser sends requests to `/api/chat` and gracefully falls back when inference is unavailable. Cloudflare's GitHub integration returned an installation error, so the first release was deployed through direct upload; subsequent repository pushes do not auto-deploy until integration is repaired.
+The Cloudflare Pages production deployment uses a **self-contained** `_worker.js` bundle for reliable static-route serving, with the frontend and AI endpoint on the same origin. Configure the Pages Workers AI binding named `AI` to activate generative replies. The browser sends requests to `/api/chat` and gracefully falls back when inference is unavailable. Cloudflare's GitHub integration returned an installation error, so the first release was deployed through direct upload; subsequent repository pushes do not auto-deploy until integration is repaired.
 
 ## Data provenance and attribution
 
@@ -73,3 +73,18 @@ Run `npm test` to verify pure calculation and recommendation logic. Browser inte
 The HTML includes your provided Google Search Console ownership verification meta tag, canonical and Open Graph metadata, author/creator fields, and schema.org JSON-LD. `robots.txt` and `sitemap.xml` provide crawl hints. Google indexing is not automatic; verify ownership and submit the sitemap in Google Search Console after deployment.
 
 The motion-graphics showcase was created as promotional feature visualization, **not** a recorded functional browser walkthrough. The application should be independently browser-tested before a competition submission.
+
+## Cloudflare Pages 404 fix (November 17, 2026)
+
+A previously reported successful Pages direct upload returned HTTP 404 for the root route because the static asset store did not contain the uploaded files. The new release embeds all six static assets in the Pages advanced-mode Worker. The original source remains in standalone HTML, CSS and JS modules for maintainability.
+
+```bash
+npm run check
+npm test
+npm run build
+# dist/_worker.js is the deployable, self-contained Cloudflare Pages advanced-mode worker.
+```
+
+Do not upload the unbuilt `_worker.js` alone: it delegates static files to the Pages asset store if no bundle is present. The generated `dist/_worker.js` is the correct release artifact for the direct-upload workflow. Regression coverage lives in `tests/worker.test.mjs`.
+
+The fixed homepage and executable scripts were independently checked through Cloudflare Browser Rendering after deployment, and GitHub CI passed. Automatic Cloudflare Git integration remains unconfigured because of a Git installation error; future changes require another deployment until that is resolved.
