@@ -64,7 +64,7 @@ export async function fetchCityForecast(city, options = {}) {
  * @param {{signal?:AbortSignal, fetchImpl?:typeof fetch}} [options]
  */
 export async function searchCities(input, options = {}) {
-  const query = input.trim().replace(/[<>\u0000-\u001f]/g, "");
+  const query = [...input.trim()].filter((char) => char.codePointAt(0) >= 32 && char !== "<" && char !== ">").join("");
   if (query.length < 3 || query.length > 80) {
     throw new RangeError("Search text must be 3–80 characters");
   }
