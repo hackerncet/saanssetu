@@ -2,6 +2,8 @@ import {CITIES,category,comparison,guidance,safeAQI,validForecast} from './core.
 const $=id=>document.getElementById(id);
 const state={city:CITIES[0],forecast:null,profile:{children:false,elderly:false,sensitive:false},commute:"public"};
 const AI_API_URL="/api/chat";
+let forecastController=null;
+let forecastSequence=0;
 function message(text,own=false){const el=document.createElement("div");el.className="bubble"+(own?" mine":"");el.textContent=text;$("chat-log").append(el);$("chat-log").scrollTop=$("chat-log").scrollHeight;return el;}
 function setText(id,text){$(id).textContent=text;}
 function fmt(n,d=1){return typeof n==="number"&&Number.isFinite(n)?n.toFixed(d):"—";}
@@ -30,15 +32,21 @@ function draw(data){
  const lo=Math.min(...values),hi=Math.max(...values);const summary="Next "+entries.length+" forecast hours: lowest US AQI "+lo+", highest "+hi+". This is a model forecast, not a direct sensor reading.";setText("trend-summary",summary);el.setAttribute("aria-label",summary);
 }
 async function refresh(){
+ const sequence=++forecastSequence;
+ if(forecastController)forecastController.abort();
+ const controller=new AbortController();
+ forecastController=controller;
  const btn=$("refresh");btn.disabled=true;setText("data-status","● Fetching forecast");setText("data-note","Retrieving modelled city forecast from Open-Meteo / CAMS…");
  try{
   const url=new URL("https://air-quality-api.open-meteo.com/v1/air-quality");
   url.searchParams.set("latitude",String(state.city.lat));url.searchParams.set("longitude",String(state.city.lon));
   url.searchParams.set("current","us_aqi,pm2_5,pm10");url.searchParams.set("hourly","us_aqi");url.searchParams.set("forecast_days","2");url.searchParams.set("timezone","UTC");
-  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),10000);
+  const timeout=setTimeout(()=>controller.abort(),10000);
   let response;try{response=await fetch(url,{signal:controller.signal,headers:{Accept:"application/json"}});}finally{clearTimeout(timeout);}
+  if(sequence!==forecastSequence)return;
   if(!response.ok)throw new Error("Forecast endpoint HTTP "+response.status);
-  const payload=await response.json(),parsed=validForecast(payload);if(!parsed)throw new Error("Forecast data invalid or unavailable");
+  const payload=await response.json();if(sequence!==forecastSequence)return;
+  const parsed=validForecast(payload);if(!parsed)throw new Error("Forecast data invalid or unavailable");
   state.forecast=parsed;const cat=category(parsed.aqi);
   setText("aqi",String(parsed.aqi));$("aqi").append(document.createTextNode(" "));const small=document.createElement("small");small.textContent="US AQI";$("aqi").append(small);
   setText("pm25",fmt(parsed.pm25));const p25=document.createElement("small");p25.textContent="µg/m³";$("pm25").append(p25);
@@ -49,9 +57,10 @@ async function refresh(){
   setText("data-status","● Forecast loaded");setText("data-note","Model forecast from Open-Meteo / CAMS for "+state.city.name+" · "+(parsed.time?parsed.time.replace("T"," ")+" UTC":"current period")+" · Not a regulatory monitor.");
   draw(parsed);
  }catch(error){
+  if(sequence!==forecastSequence)return;
   state.forecast=null;for(const id of ["aqi","pm25","pm10","risk-value"])setText(id,"—");setText("outlook","Unavailable");setText("outlook-detail","No validated city data");setText("aqi-label","Not available");setText("risk-title","Data unavailable");setText("risk-description","Use official local alerts for time-sensitive decisions.");setText("data-status","● Forecast offline");
   setText("data-note","Could not load live forecast ("+(error?.name==="AbortError"?"request timed out":"network or service error")+"). No AQI readings are being invented.");draw(null);
- }finally{btn.disabled=false;plan();}
+ }finally{if(sequence===forecastSequence){btn.disabled=false;forecastController=null;plan();}}
 }
 function fallback(q){const v=state.forecast?.aqi??null,g=guidance(v,{...state.profile,commute:state.commute});const s=q.toLowerCase();if(/indoor|home|window|filter|purifier|cooking|room/.test(s))return g.indoor+" Avoid ozone generators; improve filtration rather than relying on houseplants to remove pollution. Guidance mode: no AI response was available.";
  if(/child|school|elder|parent|asthma|family|breath/.test(s))return g.routine+" If someone experiences severe breathing difficulty, seek urgent medical care. Guidance mode: no AI response was available.";
