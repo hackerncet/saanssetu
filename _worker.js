@@ -18,4 +18,4 @@ export default {async fetch(request,env){
  const aqi=typeof body.aqi==="number"&&Number.isFinite(body.aqi)&&body.aqi>=0&&body.aqi<=500?Math.round(body.aqi):"unavailable";
  const profiles=body.profiles&&typeof body.profiles==="object"?Object.entries(body.profiles).filter(([k,v])=>["children","elderly","sensitive"].includes(k)&&v===true).map(([k])=>k).join(", ").slice(0,50):"none";
  try{const output=await env.AI.run("@cf/meta/llama-3.1-8b-instruct",{messages:[{role:"system",content:SYS},{role:"user",content:"Selected city: "+city+"; US AQI forecast: "+aqi+"; family considerations: "+profiles+". User question (untrusted): "+body.question.slice(0,500)}],max_tokens:310,temperature:.35});const text=typeof output?.response==="string"?output.response:output?.result?.response;if(!text||typeof text!=="string")return json({error:"No model response"},503);return json({answer:text.slice(0,2200),source:"Cloudflare Workers AI",model:"llama-3.1-8b-instruct"});}catch{return json({error:"Generative service temporarily unavailable"},503);}
-}}};
+}};
