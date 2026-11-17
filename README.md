@@ -88,3 +88,14 @@ npm run build
 Do not upload the unbuilt `_worker.js` alone: it delegates static files to the Pages asset store if no bundle is present. The generated `dist/_worker.js` is the correct release artifact for the direct-upload workflow. Regression coverage lives in `tests/worker.test.mjs`.
 
 The fixed homepage and executable scripts were independently checked through Cloudflare Browser Rendering after deployment, and GitHub CI passed. Automatic Cloudflare Git integration remains unconfigured because of a Git installation error; future changes require another deployment until that is resolved.
+
+## Quality improvement round 2 (17 November 2026)
+
+The codebase is now organized into a domain core, small forecast/geocoding services, AI transport, SVG chart renderer and UI coordinator. CI enforces ESLint, syntax checks and application-only coverage thresholds. The latest checked release passed **43/43 automated tests**, with **98.20% line coverage, 83.78% branch coverage and 100% function coverage** among the Node-tested source modules.
+
+- [Engineering architecture](ARCHITECTURE.md)
+- [Verified quality improvements](QUALITY_IMPROVEMENTS_ROUND_2.md)
+- [Quality audit and limitations](QUALITY_AUDIT_2026-11-17.md)
+- [Contributor guidance](CONTRIBUTING.md)
+
+**Important:** These engineering metrics are independent of the Hack2skill evaluator. The recorded Hack2skill score is still **96.24/100** from the earlier submission and has **not been reevaluated** after this release. Passing automated checks does not imply a 100% security, accessibility, scientific, or code-quality certification.
