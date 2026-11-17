@@ -114,3 +114,13 @@ SaansSetu now supports **NVIDIA Nemotron via NVIDIA Build / NIM Chat Completions
 
 The model is not claimed to be live with NVIDIA until a real key has been configured and a successful model response is observed. Free endpoint access and quotas depend on the NVIDIA account. Never commit or share your API key.
 
+
+## Quality improvement round 3
+
+- Added a real, configurable **NVIDIA Nemotron** Chat Completions integration with a server-side key, Cloudflare Workers AI fallback, and honest provider indication in the interface.
+- Added a Windows-friendly, private `.env` development workflow, `.env.example`, `.dev.vars.example`, and a zero-dependency local server.
+- Refactored Worker request validation and inference into readable, focused functions; bounded upstream responses by bytes and preserved CSP protections.
+- **63/63 tests passed** with 99.28% application-only line coverage, 92.00% branch coverage and 100% function coverage (Node-tested modules). See [Round 3 quality report](QUALITY_IMPROVEMENTS_ROUND_3.md).
+- NVIDIA requires a user-supplied Cloudflare Production secret; no API key was committed or configured by this release.
+
+The latest Hack2skill score is **89 Code Quality, 100 Security, 100 Efficiency, 100 Testing, 99 Accessibility, 100 Problem Statement Alignment** from the previous evaluation. These are **not** new or guaranteed evaluation results.
