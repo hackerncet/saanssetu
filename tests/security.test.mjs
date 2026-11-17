@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../dist/_worker.js";
-import {category,comparison,guidance,validatedCity,validForecast} from "../core.mjs";
+import {category,validatedCity,validForecast} from "../core.mjs";
 
 const ENDPOINT="https://saanssetu.pages.dev/api/chat";
 const req=(body,headers={"content-type":"application/json"})=>new Request(ENDPOINT,{method:"POST",headers,body:typeof body==="string"?body:JSON.stringify(body)});
