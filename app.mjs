@@ -51,6 +51,7 @@ function renderGuidance() {
 function renderImpact() {
   const totals = comparison(Number(get("distance").value), Number(get("passengers").value));
   text("km-value", `${totals.distance} km`);
+  get("distance").setAttribute("aria-valuetext", `${totals.distance} kilometers per day`);
   text("saved", `${number(totals.walkSavedKg, 2)} kg CO₂`);
   text("car-emissions", `${number(totals.carKg, 2)} kg`);
   text("bus-emissions", `${number(totals.busKg, 2)} kg`);
