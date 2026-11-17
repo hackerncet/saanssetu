@@ -260,9 +260,27 @@ async function nvidiaCompletion(env, messages) {
     });
     if (!response.ok) throw new Error("NVIDIA inference unavailable");
 
-    // Bound the response body to limit accidental memory usage from bad upstreams.
-    const raw = await response.text();
-    if (raw.length > 50000) throw new Error("NVIDIA response too large");
+    // Stop reading as soon as the upstream response exceeds the byte budget.
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("NVIDIA response unavailable");
+    const decoder = new TextDecoder();
+    let raw = "";
+    let bytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > 50000) {
+          await reader.cancel();
+          throw new Error("NVIDIA response too large");
+        }
+        raw += decoder.decode(value, { stream: true });
+      }
+      raw += decoder.decode();
+    } finally {
+      reader.releaseLock();
+    }
     const answer = readCompletion(JSON.parse(raw));
     if (!answer) throw new Error("NVIDIA response empty");
     return { answer, source: "NVIDIA NIM", model: nvidiaModel(env) };
