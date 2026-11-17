@@ -3,11 +3,11 @@
 **Live site:** https://saanssetu.pages.dev  
 **Repository:** https://github.com/hackerncet/saanssetu  
 **Maintainer:** Paladugu Ganesh Naidu  
-**Production release:** https://24ff9d29.saanssetu.pages.dev
+**Production release:** https://63b18b36.saanssetu.pages.dev
 
 ## Release acceptance evidence
 
-- **27 of 27 automated checks passed** in GitHub Actions on the release source (latest successful release run: https://github.com/hackerncet/saanssetu/actions/runs/44123904615). This proves only that the *existing tests* passed, not 100% total correctness or coverage.
+- **43 of 43 automated checks passed** in GitHub Actions on the release source (latest verified CI run: https://github.com/hackerncet/saanssetu/actions/runs/44129818177). This proves only that the *existing tests* passed, not 100% total correctness or coverage.
 - Live Cloudflare browser check: homepage loaded, city options initialized, forecast fetched and displayed, Google verification meta tag present.
 - Live cloud AI check: `POST /api/chat` returned **HTTP 200** and a model-generated response after migration to `@cf/google/gemma-4-26b-a4b-it` and parsing its `choices[0].message.content` field.
 - Cloudflare Pages reported the bundled production release successful.
@@ -17,10 +17,10 @@
 
 | Dimension | Implemented/verified | Outstanding validation |
 | --- | --- | --- |
-| Code quality | Pure core calculation functions, independently testable Worker, single-file production bundle, Node syntax checks, explicit failure states | Static lint rules, type-checking, coverage gates, independent review |
+| Code quality | Pure core calculation functions, independently testable Worker, single-file production bundle, Node syntax checks, explicit failure states | Independent code review and TypeScript-style type-checking beyond JSDoc; ESLint and coverage gates are now enabled |
 | Security | Server-side model binding, input validation, origin and fetch-site checks, JSON-only endpoint, byte-limited streaming request body, isolate rate-map capped, security headers, no client API secrets | Distributed Cloudflare WAF rate limiting, prompt-injection red-team, SAST/dependency audit, penetration test |
 | Efficiency | Dependency-free frontend, small module footprint, abortable AQI requests, stale-result protection, reduced-motion support | Lighthouse performance profiling, global latency benchmarks, cache design and service load tests |
-| Testing | 27 passing tests incl. core/Worker/security, mocked model integration, live manual homepage/forecast/AI checks; weekly scheduled production smoke test added | Browser interaction automation, multi-device E2E, visual regression, accessibility automation, property-based testing |
+| Testing | 43 passing tests incl. core/Worker/security, mocked model integration, live manual homepage/forecast/AI checks; weekly scheduled production smoke test added | Browser interaction automation, multi-device E2E, visual regression, accessibility automation, property-based testing |
 | Accessibility | Semantic landmarks, labels and keyboard-operable inputs, live status text, text chart summary, reduced-motion preference | axe-core and WCAG 2.2 AA evaluation, screen reader user testing, full contrast audit |
 | Problem alignment | Worldwide location search, US AQI model forecast, PM2.5 / PM10, hourly trends, household-specific routines, indoor-air interventions, emissions estimates, GenAI Q&A and explicit fallback mode | Independent environmental/medical expert review, verified emission factors by region and vehicle type, official sensor integration |
 
@@ -63,3 +63,7 @@ No application can responsibly be rated “100% code quality,” “100% securit
 - [Cloudflare Gemma 4 model documentation](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/)
 - [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
 - [US EPA AQI Basics](https://www.airnow.gov/aqi/aqi-basics/)
+
+## Round 2 update
+
+New service/UI modules, 43 passing tests, ESLint, semantic accessibility fixes, CSP security headers, and application-only CI coverage gates (98% lines, 82% branches, 100% functions). See [QUALITY_IMPROVEMENTS_ROUND_2.md](QUALITY_IMPROVEMENTS_ROUND_2.md). Official Hack2skill score remains the earlier 96.24 until another submission is evaluated.
