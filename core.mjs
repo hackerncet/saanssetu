@@ -12,7 +12,7 @@ export const CITIES=[
 export function finite(value){return typeof value==="number"&&Number.isFinite(value)}
 export function safeAQI(n){return finite(n)&&n>=0&&n<=500?Math.round(n):null}
 export function category(aqi){
- if(!finite(aqi))return {label:"Unavailable",level:"unknown",description:"No validated forecast is available."};
+ if(safeAQI(aqi)===null)return {label:"Unavailable",level:"unknown",description:"No validated forecast is available."};
  if(aqi<=50)return {label:"Good",level:"good",description:"Air quality is generally satisfactory."};
  if(aqi<=100)return {label:"Moderate",level:"moderate",description:"Unusually sensitive people may prefer reduced prolonged outdoor exertion."};
  if(aqi<=150)return {label:"Unhealthy for sensitive groups",level:"sensitive",description:"Children, older adults and people with heart or lung conditions should reduce prolonged outdoor exertion."};
@@ -43,5 +43,17 @@ export function validForecast(payload){
    const observed=Date.parse(x.time.endsWith("Z")?x.time:x.time+"Z");
    if(!Number.isFinite(observed)||Math.abs(Date.now()-observed)>18*60*60*1000)return null;
  }
- return {aqi:safeAQI(x.us_aqi),pm25:finite(x.pm2_5)?Math.max(0,x.pm2_5):null,pm10:finite(x.pm10)?Math.max(0,x.pm10):null,time:typeof x.time==="string"?x.time:null,hours:Array.isArray(payload.hourly?.time)?payload.hourly.time:[],values:Array.isArray(payload.hourly?.us_aqi)?payload.hourly.us_aqi:[]};
+ return {aqi:safeAQI(x.us_aqi),pm25:finite(x.pm2_5)&&x.pm2_5>=0?x.pm2_5:null,pm10:finite(x.pm10)&&x.pm10>=0?x.pm10:null,time:typeof x.time==="string"?x.time:null,hours:Array.isArray(payload.hourly?.time)?payload.hourly.time:[],values:Array.isArray(payload.hourly?.us_aqi)?payload.hourly.us_aqi:[]};
+}
+
+/**
+ * Validate untrusted geocoding service results before they become locations.
+ * No precise geolocation or user accounts are required.
+ */
+export function validatedCity(result){
+ if(!result||typeof result.name!=="string"||result.name.trim().length<2||
+   result.name.length>80||!finite(result.latitude)||!finite(result.longitude)||
+   Math.abs(result.latitude)>90||Math.abs(result.longitude)>180)return null;
+ const clean=x=>typeof x==="string"?x.replace(/[<>\u0000-\u001f]/g,"").slice(0,80).trim():"";
+ return {name:clean(result.name),country:clean(result.country)||"Unknown",lat:result.latitude,lon:result.longitude};
 }
