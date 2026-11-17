@@ -12,7 +12,7 @@ export const CHAT_PATH = "/api/chat";
  * @param {{city:string,aqi:number|null,profiles:Record<string,boolean>}} context
  * @param {{fetchImpl?:typeof fetch,signal?:AbortSignal}} [options]
  */
-export async function askAssistant(question, context, { fetchImpl = fetch, signal } = {}) {
+export async function askAssistantDetails(question, context, { fetchImpl = fetch, signal } = {}) {
   const cleanQuestion = question.trim();
   if (cleanQuestion.length < 2 || cleanQuestion.length > 500) {
     throw new RangeError("Question length must be between 2 and 500 characters");
@@ -33,7 +33,23 @@ export async function askAssistant(question, context, { fetchImpl = fetch, signa
   if (!data || typeof data.answer !== "string" || !data.answer.trim()) {
     throw new Error("Invalid assistant response");
   }
-  return data.answer.slice(0, 2200);
+  const source = ["NVIDIA NIM", "Cloudflare Workers AI"].includes(data.source)
+    ? data.source
+    : "Generative AI";
+  const model = typeof data.model === "string"
+    ? data.model.slice(0, 90)
+    : "unknown";
+  return { answer: data.answer.slice(0, 2200), source, model };
+}
+
+/**
+ * Backwards-compatible text-only interface for existing callers and tests.
+ * @param {string} question
+ * @param {{city:string,aqi:number|null,profiles:Record<string,boolean>}} context
+ * @param {{fetchImpl?:typeof fetch,signal?:AbortSignal}} [options]
+ */
+export async function askAssistant(question, context, options = {}) {
+  return (await askAssistantDetails(question, context, options)).answer;
 }
 
 /**
