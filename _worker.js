@@ -18,7 +18,8 @@ const CLOUDFLARE_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_BODY_BYTES = 3500;
 const MAX_ANSWER_CHARS = 2200;
 const MAX_QUESTION_CHARS = 500;
-const REQUEST_TIMEOUT_MS = 15000;
+const NVIDIA_TIMEOUT_MS = 15000;
+const CLOUDFLARE_TIMEOUT_MS = 12000;
 const WINDOW_MS = 60000;
 const REQUESTS_PER_WINDOW = 12;
 const MAX_RATE_BUCKETS = 4096;
@@ -184,10 +185,10 @@ function validateChatRequest(request, origin) {
 }
 
 function cleanCity(city) {
-  return typeof city === "string"
-    ? [...city.slice(0, 50)].filter(char =>
-      /[A-Za-z -]/.test(char)).join("")
-    : "selected city";
+  if (typeof city !== "string") return "selected city";
+  const cleaned = [...city.normalize("NFC")].slice(0, 50)
+    .filter(char => /[\p{L}\p{M}\p{N} .'-]/u.test(char)).join("").trim();
+  return cleaned || "selected city";
 }
 
 function formatContext(input) {
@@ -240,7 +241,7 @@ function nvidiaModel(env) {
  */
 async function nvidiaCompletion(env, messages) {
   const controller = new AbortController();
-  const timeout = setTimeout(controller.abort.bind(controller), REQUEST_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), NVIDIA_TIMEOUT_MS);
   try {
     const response = await fetch(NVIDIA_ENDPOINT, {
       method: "POST",
@@ -292,15 +293,28 @@ async function nvidiaCompletion(env, messages) {
 /** Existing Cloudflare AI provider preserved as fallback. */
 async function cloudflareCompletion(env, messages) {
   if (!env?.AI) throw new Error("Cloudflare AI binding unavailable");
-  const output = await env.AI.run(CLOUDFLARE_MODEL, {
-    messages,
-    max_tokens: 450,
-    temperature: 0.35,
-    chat_template_kwargs: { enable_thinking: false },
-  });
-  const answer = readCompletion(output);
-  if (!answer) throw new Error("Cloudflare AI response empty");
-  return { answer, source: "Cloudflare Workers AI", model: "gemma-4-26b-a4b-it" };
+  let timer;
+  try {
+    // Workers AI bindings do not expose a portable cancellation API.
+    // Bound the request's wait time without claiming to cancel inference.
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Cloudflare AI timed out")), CLOUDFLARE_TIMEOUT_MS);
+    });
+    const output = await Promise.race([
+      env.AI.run(CLOUDFLARE_MODEL, {
+        messages,
+        max_tokens: 450,
+        temperature: 0.35,
+        chat_template_kwargs: { enable_thinking: false },
+      }),
+      deadline,
+    ]);
+    const answer = readCompletion(output);
+    if (!answer) throw new Error("Cloudflare AI response empty");
+    return { answer, source: "Cloudflare Workers AI", model: "gemma-4-26b-a4b-it" };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

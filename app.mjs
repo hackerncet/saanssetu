@@ -26,6 +26,8 @@ const state = {
 
 let forecastRequest = null;
 let latestForecast = 0;
+// Server attempts: NVIDIA (15s) + Workers AI (12s) + network margin.
+const CHAT_TIMEOUT_MS = 32000;
 
 function metric(id, value, units) {
   const element = get(id);
@@ -98,6 +100,15 @@ function renderForecast() {
   renderGuidance();
 }
 
+function selectCity(city) {
+  if (city !== state.city) {
+    state.city = city;
+    state.forecast = null;
+    renderForecast();
+  }
+  return refreshForecast();
+}
+
 async function refreshForecast() {
   const token = ++latestForecast;
   forecastRequest?.abort();
@@ -156,17 +167,20 @@ async function sendQuestion(event) {
   get("ask-button").disabled = true;
   const reply = appendChat("Preparing guidance…");
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 18000);
+  const timer = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
+  // Snapshot the same city, forecast and preferences for AI and fallback.
+  const context = {
+    city: state.city.name,
+    aqi: state.forecast?.aqi ?? null,
+    profiles: { ...state.profiles },
+  };
+  const profile = { ...context.profiles, commute: state.commute };
   get("chat-log").setAttribute("aria-busy", "true");
 
   try {
     const result = await askAssistantDetails(
       question,
-      {
-        city: state.city.name,
-        aqi: state.forecast?.aqi ?? null,
-        profiles: { ...state.profiles },
-      },
+      context,
       { signal: controller.signal },
     );
     reply.textContent = result.answer;
@@ -175,10 +189,7 @@ async function sendQuestion(event) {
       : result.source === "Cloudflare Workers AI" ? "Cloudflare AI" : "Generative AI");
     text("chat-note", "AI responses may be incorrect. Cross-check official public-health guidance.");
   } catch {
-    reply.textContent = fallbackAnswer(question, state.forecast?.aqi ?? null, {
-      ...state.profiles,
-      commute: state.commute,
-    });
+    reply.textContent = fallbackAnswer(question, context.aqi, profile);
     text("ai-mode", "Guidance mode");
     text("chat-note", "AI unavailable. Clearly labelled, rule-based safety guidance is shown.");
   } finally {
@@ -228,9 +239,8 @@ async function selectSearchedCity(event) {
     const city = candidates[0];
     const index = registerCity(city);
     get("city").value = String(index);
-    state.city = locations[index];
     status.textContent = `Showing ${city.name}, ${city.country}. Select a different location if needed.`;
-    await refreshForecast();
+    await selectCity(locations[index]);
   } catch {
     status.textContent = "City search unavailable. Use the city list or try again.";
   } finally {
@@ -271,8 +281,7 @@ function initialize() {
   }
 
   get("city").addEventListener("change", (event) => {
-    state.city = locations[Number(event.target.value)] ?? CITIES[0];
-    void refreshForecast();
+    void selectCity(locations[Number(event.target.value)] ?? CITIES[0]);
   });
   get("city-search-form").addEventListener("submit", selectSearchedCity);
   get("refresh").addEventListener("click", () => void refreshForecast());
