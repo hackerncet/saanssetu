@@ -182,3 +182,16 @@ test("without NVIDIA key, existing Cloudflare behavior remains unchanged",async(
   assert.equal(r.status,200);
   assert.match((await r.json()).answer,/defaults preserved/);
 });
+
+
+test("international city names are preserved and malformed city names have a safe fallback", async () => {
+  for (const [city, expected] of [["ಬೆಂಗಳೂರು", "ಬೆಂಗಳೂರು"], ["<>;", "selected city"]]) {
+    const r = await worker.fetch(request(payload({ city })), {
+      AI: { async run(_model, params) {
+        assert.ok(params.messages[1].content.includes(`Selected city: ${expected};`));
+        return { response: "Check the forecast and use clean indoor air." };
+      }},
+    });
+    assert.equal(r.status, 200);
+  }
+});

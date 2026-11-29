@@ -37,3 +37,7 @@ jobs:
           curl --retry 2 --retry-delay 2 -fsSL --max-time 25 https://saanssetu.pages.dev/ | grep -q 'SaansSetu'
           curl --retry 2 --retry-delay 2 -fsSL --max-time 25 https://saanssetu.pages.dev/core.mjs | grep -q 'export'
           curl --retry 2 --retry-delay 2 -fsSL --max-time 25 https://saanssetu.pages.dev/robots.txt | grep -q 'User-agent'
+
+      - name: Verify live generative AI (separate from mocked unit tests)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.head_ref == 'fix/ai-reliability-quality-round4'
+        run: npm run smoke:ai
