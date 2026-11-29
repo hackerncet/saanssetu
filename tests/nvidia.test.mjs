@@ -12,9 +12,10 @@ const payload = (extra = {}) => ({
   profiles: { children: true, elderly: false, sensitive: true },
   ...extra,
 });
+let requestId = 0;
 const request = (body = payload()) => new Request(URL, {
   method: "POST",
-  headers: { "content-type": "application/json" },
+  headers: { "content-type": "application/json", "CF-Connecting-IP": `nvidia-test-${++requestId}` },
   body: JSON.stringify(body),
 });
 const response = (output, status = 200) => new Response(JSON.stringify(output), {
@@ -194,4 +195,39 @@ test("international city names are preserved and malformed city names have a saf
     });
     assert.equal(r.status, 200);
   }
+});
+
+
+test("Cloudflare inference timeout returns an explicit unavailable response", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let markStarted;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  const pending = worker.fetch(request(), {
+    AI: { run() { markStarted(); return new Promise(() => {}); } },
+  });
+  await started;
+  t.mock.timers.tick(12000);
+  assert.equal((await pending).status, 503);
+});
+
+test("NVIDIA timeout aborts the upstream request and enables real provider fallback", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let markStarted;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  await withFetch(async (_url, { signal }) => {
+    markStarted();
+    return new Promise((_, reject) => {
+      signal.addEventListener("abort", () => reject(new Error("Aborted")), { once: true });
+    });
+  }, async () => {
+    const pending = worker.fetch(request(), {
+      NVIDIA_API_KEY: KEY,
+      AI: { async run() { return { response: "Cloudflare recovered after timeout." }; } },
+    });
+    await started;
+    t.mock.timers.tick(15000);
+    const result = await pending;
+    assert.equal(result.status, 200);
+    assert.equal((await result.json()).source, "Cloudflare Workers AI");
+  });
 });
