@@ -1,7 +1,10 @@
 /** Production smoke test: requires actual generated text and provider metadata. */
 import assert from "node:assert/strict";
 
-const endpoint = "https://saanssetu.pages.dev/api/chat";
+const origin = new URL(process.env.SAANSSETU_SMOKE_URL || "https://saanssetu.pages.dev");
+assert.equal(origin.protocol, "https:");
+assert.ok(origin.hostname === "saanssetu.pages.dev" || origin.hostname.endsWith(".saanssetu.pages.dev"), "Smoke target must belong to SaansSetu");
+const endpoint = new URL("/api/chat", origin);
 const start = performance.now();
 const response = await fetch(endpoint, {
   method: "POST",
